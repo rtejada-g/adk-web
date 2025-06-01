@@ -53,11 +53,18 @@
       </button>
     </div>
 
+    <!-- Conditionally display image preview -->
     <img
+      *ngIf="isArtifactImage(selectedArtifacts[i].mimeType)"
       class="generated-image"
       [src]="selectedArtifacts[i].data ?? ''"
-      alt="artifact.id"
+      [alt]="getArtifactName(artifactId)"
       (click)="openViewImageDialog(selectedArtifacts[i].data)"
     />
+    <!-- Placeholder/Icon for non-image types like PDF -->
+    <div *ngIf="!isArtifactImage(selectedArtifacts[i].mimeType)" class="artifact-type-placeholder">
+      <mat-icon>{{ selectedArtifacts[i].mimeType === 'application/pdf' ? 'picture_as_pdf' : 'insert_drive_file' }}</mat-icon>
+      <span>{{ getArtifactName(artifactId) }}</span>
+    </div>
   </div>
 </div>
