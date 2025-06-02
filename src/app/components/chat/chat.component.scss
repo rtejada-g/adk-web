@@ -322,9 +322,46 @@ button {
   }
 }
 
-.function-event-button {
-  background-color: white;
+// Base style for all tool pellets
+.tool-pellet-base {
+  color: #E8EAED;           // Light text
+  border-radius: 16px;       // Slightly less rounded than before, adjust padding too
+  padding: 4px 10px;         // Reduced padding
+  margin: 4px 2px;
+  line-height: normal;
+  display: inline-flex;
+  align-items: center;
+  text-transform: none;
+  font-weight: normal;
+  border: 1px solid transparent; // Base for border, can be overridden
+
+  mat-icon {
+    color: #E8EAED; 
+    font-size: 18px; 
+    height: 18px;
+    width: 18px;
+    margin-right: 6px; // Slightly less space
+  }
 }
+
+.function-call-pellet {
+  @extend .tool-pellet-base;
+  background-color: #2c5a8c; // Muted blue for calls
+  border-color: #2c5a8c;     // Match background or a subtle highlight
+}
+
+.function-response-pellet {
+  @extend .tool-pellet-base;
+  background-color: #38761D; // Muted green for responses
+  border-color: #38761D;    // Match background or a subtle highlight
+}
+
+// Remove or comment out the old .function-event-button if it's no longer used directly
+/*
+.function-event-button {
+  // ... old styles ...
+}
+*/
 
 :host ::ng-deep .message-text {
   p {

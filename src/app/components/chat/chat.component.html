@@ -201,10 +201,10 @@
       <div #autoScroll class="chat-messages" *ngIf="appName != ''">
         <div #videoContainer></div>
         <div
-          *ngFor="let message of messages; let i = index"
+          *ngFor="let message of messages; let i = index; trackBy: trackByMessage"
           [ngClass]="{'user-message': message.role === 'user', 'bot-message': message.role === 'bot'}"
         >
-          <button *ngIf="message.role === 'bot'" mat-mini-fab (click)="clickEvent(i)">
+          <button *ngIf="message.role === 'bot' && message.eventId" mat-mini-fab (click)="clickEvent(i)">
             <mat-icon fontSet="material-symbols-outlined">robot_2</mat-icon>
           </button>
           <mat-card class="message-card" [ngClass]="{'eval-fail': message.evalStatus === 2}">
@@ -244,9 +244,16 @@
             <div *ngIf="message.inlineData && message.role === 'bot'">
               <img class="generated-image" alt="image" [src]="message.inlineData.data" />
             </div>
+            <!-- Display PDF artifact link -->
+            <div *ngIf="message.artifactLink && message.artifactLink.mimeType === 'application/pdf' && message.role === 'bot'" class="artifact-link-container pdf-artifact-display">
+              <a [href]="message.artifactLink.url" [download]="message.artifactLink.filename" target="_blank" class="pdf-download-area">
+                <mat-icon class="pdf-icon">picture_as_pdf</mat-icon>
+                <span class="pdf-filename">{{ message.artifactLink.filename }}</span>
+              </a>
+              <!-- The embedded iframe/object preview is removed to prevent blinking -->
+            </div>
             <button
-              mat-stroked-button
-              class="function-event-button"
+              class="tool-pellet-base function-call-pellet" 
               *ngIf="message.functionCall"
               (click)="clickEvent(i)"
             >
@@ -254,8 +261,7 @@
               {{ message.functionCall.name }}
             </button>
             <button
-              mat-stroked-button
-              class="function-event-button"
+              class="tool-pellet-base function-response-pellet" 
               *ngIf="message.functionResponse"
               (click)="clickEvent(i)"
             >

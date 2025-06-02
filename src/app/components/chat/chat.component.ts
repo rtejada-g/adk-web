@@ -362,16 +362,38 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
           this.openSnackBar(chunk, 'OK');
           return;
         }
-        const chunkJson = JSON.parse(chunk);
+        const chunkJson = JSON.parse(chunk); // This is the event object
         if (chunkJson.error) {
           this.openSnackBar(chunkJson.error, 'OK');
           return;
         }
-        if (chunkJson.content) {
+
+        let processedActions = false;
+        // Process artifactDelta if present, regardless of content
+        if (chunkJson.actions && chunkJson.actions.artifactDelta) {
+          for (const key in chunkJson.actions.artifactDelta) {
+            if (chunkJson.actions.artifactDelta.hasOwnProperty(key)) {
+              const version = chunkJson.actions.artifactDelta[key];
+              // Ensure versionId is passed as a string
+              this.renderArtifact(key, String(version)); 
+              processedActions = true; 
+            }
+          }
+        }
+
+        // Process content parts if they exist
+        if (chunkJson.content && chunkJson.content.parts && chunkJson.content.parts.length > 0) {
           for (let part of chunkJson.content.parts) {
-            index += 1;
+            index += 1; 
             this.processPart(chunkJson, part, index);
           }
+        } else if (processedActions) {
+          // If actions were processed (e.g. artifact rendered which creates its own message)
+          // and there's no other content, nothing more to do for this chunk.
+        } else if (!chunkJson.content || (chunkJson.content.parts && chunkJson.content.parts.length === 0)) {
+          // Handle events that are neither content nor known actions (e.g. just stateDelta, or empty content)
+          // These are often silent updates or heartbeats, sessionTab.reloadSession in 'complete' might cover state.
+          // console.log('Received event with no displayable content or artifactDelta:', chunkJson);
         }
       },
       error: (err) => console.error('SSE error:', err),
@@ -518,10 +540,13 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
       }
       this.messages.push(message);
       this.eventMessageIndexArray[index] = part.text;
-    } else if (part.functionCall) {
+    } else if (part.functionCall) { 
+      // part.functionCall is now AdkFunctionCall, which includes displayName
+      // No need for pelletDisplayName separately if functionCall object itself is stored.
+      // The HTML will use part.functionCall.displayName || part.functionCall.name
       this.messages.push({
         role: e.author === 'user' ? 'user' : 'bot',
-        functionCall: part.functionCall,
+        functionCall: part.functionCall, // This is now AdkFunctionCall {name, args, displayName?}
         eventId: e.id,
         evalStatus: e.evalStatus,
         actualInvocationToolUses: e.actualInvocationToolUses,
@@ -529,9 +554,11 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
       });
       this.eventMessageIndexArray[index] = part.functionCall;
     } else if (part.functionResponse) {
+      // part.functionResponse is now AdkFunctionResponse, which includes displayName
+      // The HTML will use part.functionResponse.displayName || part.functionResponse.name
       this.messages.push({
         role: e.author === 'user' ? 'user' : 'bot',
-        functionResponse: part.functionResponse,
+        functionResponse: part.functionResponse, // This is now AdkFunctionResponse {name, response, displayName?}
         eventId: e.id,
         evalStatus: e.evalStatus,
         actualInvocationToolUses: e.actualInvocationToolUses,
@@ -588,29 +615,56 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
             artifactId,
             versionId,
             )
+        .pipe(
+          catchError(err => {
+            console.error('Error fetching artifact version:', artifactId, versionId, err);
+            this.openSnackBar(`Error fetching artifact ${artifactId}: ${err.message || 'Unknown error'}`, 'OK');
+            // Remove the placeholder message if fetching fails
+            const placeholderIndex = this.messages.findIndex(msg => msg === this.messages[currentIndex]);
+            if (placeholderIndex > -1) {
+              this.messages.splice(placeholderIndex, 1);
+            }
+            return of(null); // Return a null observable to complete the stream gracefully
+          })
+        )
         .subscribe((res) => {
+          if (!res) { // If catchError returned null
+            return;
+          }
           const mimeType = res.inlineData.mimeType;
-
           const fixedBase64Data = fixBase64String(res.inlineData.data);
+          const dataUrl = `data:${mimeType};base64,${fixedBase64Data}`;
 
-          const base64Data = `data:${mimeType};base64,${fixedBase64Data}`;
-
-          this.messages[currentIndex] = {
-            role: 'bot',
-            inlineData: {
-              data: base64Data,
-              mimeType: mimeType,
-            },
-          };
+          if (mimeType === 'application/pdf') {
+            this.messages[currentIndex] = {
+              role: 'bot',
+              artifactLink: {
+                url: dataUrl,
+                filename: artifactId, // Use artifactId as filename, or derive a better one
+                mimeType: mimeType,
+              },
+            };
+          } else {
+            // Existing behavior for images and other types
+            this.messages[currentIndex] = {
+              role: 'bot',
+              inlineData: {
+                data: dataUrl,
+                mimeType: mimeType,
+              },
+            };
+          }
 
           // To trigger ngOnChanges in the artifact tab component
+          // For the artifacts tab, we might want to store the raw data or a universal representation
           this.artifacts = [
             ...this.artifacts,
             {
               id: artifactId,
-              data: base64Data,
+              data: dataUrl, // Store the dataUrl, artifact tab might need to handle it based on mimeType
               mimeType,
               versionId,
+              filename: artifactId, // Add filename here too for consistency in artifact tab
             },
           ];
         });
@@ -1094,5 +1148,25 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
         imageData: this.rawSvgString,
       },
     });
+  }
+
+  // TrackBy function for messages to optimize *ngFor rendering
+  public trackByMessage(index: number, message: any): string {
+    // Attempt to create a somewhat unique key.
+    // Using eventId if available, otherwise a combination of role and content snippet or index.
+    if (message.eventId) {
+      return message.eventId;
+    }
+    if (message.artifactLink) {
+      return message.role + message.artifactLink.filename + message.artifactLink.url; // url is base64, should be unique
+    }
+    if (message.inlineData && message.inlineData.data) {
+      // For images, data can be long. Use a prefix of it.
+      return message.role + message.inlineData.mimeType + message.inlineData.data.slice(0, 50);
+    }
+    if (message.text) {
+      return message.role + message.text.slice(0, 50) + index; // Add index for identical short texts
+    }
+    return message.role + index; // Fallback
   }
 }
