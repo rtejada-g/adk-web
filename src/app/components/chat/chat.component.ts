@@ -147,6 +147,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
 
   selectedEvent: any = undefined;
   selectedEventIndex: any = undefined;
+  showEventDetailsJson: boolean = false; // Default to closed
   llmRequest: any = undefined;
   llmResponse: any = undefined;
   llmRequestKey = 'gcp.vertex.agent.llm_request';

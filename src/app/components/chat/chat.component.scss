@@ -441,27 +441,90 @@ button {
   display: none !important;
 }
 
-.details-panel-container {
-  position: absolute;
-  height: 98%;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: #242424;
-  display: inline-block;
-  justify-content: center;
-  align-items: center;
-  z-index: 10;
+.tabs-container {
+  // Revert to original or ensure it doesn't have conflicting flex properties
+  // if .drawer-content-wrapper is removed.
+  // For now, assume its default styling is fine if not a flex child of .drawer-content-wrapper.
+  margin-top: 20px;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
-.details-content {
+.details-panel-container {
+  position: absolute; // Restore absolute positioning
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  // height: auto; // Let top/bottom define height
+  
+  background: #2c2c2e; 
+  display: flex; // Keep internal flex layout
+  flex-direction: column;
+  // width: calc(100% - 20px); // Not needed if left/right are set and parent is positioned
+  z-index: 10; 
+  box-sizing: border-box;
+  border-radius: 8px; 
+  padding: 8px; 
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3); 
+  overflow: hidden; // This panel itself should not scroll
+
+  // Internal flex structure remains the same:
+  & > div:first-child { // This is .details-content (paginator, close button)
+    // Styles for this part if needed, e.g., padding
+    padding-bottom: 8px;
+  }
+
+  & > div:last-child { // This targets the div wrapping the mat-tab-group
+    flex-grow: 1; 
+    display: flex; // Make this a flex container for mat-tab-group
+    flex-direction: column;
+    min-height: 0;
+    background-color: #3a3a3c; 
+    border-radius: 6px; 
+
+    mat-tab-group { // Make mat-tab-group expand
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+
+      // Ensure the tab header area doesn't shrink too much
+      ::ng-deep .mat-mdc-tab-header {
+        flex-shrink: 0;
+      }
+      // Ensure the div holding tab bodies expands
+      ::ng-deep .mat-mdc-tab-body-wrapper {
+        flex-grow: 1;
+      }
+    }
+  }
+}
+
+// Style the actual content area of Material tabs
+:host ::ng-deep .mat-mdc-tab-body-content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1; 
+  padding: 16px; // Uniform padding for tab content
+  min-height: 0; 
+  box-sizing: border-box; // Ensure padding is included in height calculation
+}
+
+// .details-content styling is now part of .details-panel-container > div:first-child
+// Remove or ensure it doesn't conflict
+.details-content { // Ensure this class is still used or styles moved if structure changed
   color: white;
   font-size: 14px;
+  // padding-bottom: 8px; // This was added to .details-panel-container > div:first-child
 }
 
 .event-paginator {
-  margin-top: -8px;
-  margin-right: 160px;
+  margin-top: -8px; // Keep for now, might be vertical alignment
+  margin-right: 10px; // Significantly reduce right margin
+  // The parent div has justify-content: flex-end, so this margin is space from the close button
+  // Let's also ensure the paginator itself doesn't try to center its content too aggressively
+  // if its own width is constrained.
+  // justify-content: flex-start; // Override its own justify-content: center if needed
 }
 
 .adk-checkbox {
@@ -644,21 +707,67 @@ button {
 }
 
 .event-graph-container {
-  margin-top: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 16px; // Only bottom margin, top padding is on tab content
   display: flex;
   justify-content: center;
-  max-height: 33%;
+  flex-shrink: 0;    // Don't shrink if children are large
+  width: 100%;       // Ensure it takes full width of tab content padding box
+  min-height: 200px; // Larger min-height for the graph
+  // max-height: 60vh;  // Reverted: Allow graph to determine its height based on width and aspect ratio
+  // overflow-y: auto; // If SVG itself is taller than this, it would scroll internally.
+                     // For now, let the parent tab body scroll.
   cursor: pointer;
 }
 
-.event-graph-container ::ng-deep svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+.json-viewer-wrapper {
+  flex-grow: 1;       // Wrapper takes remaining vertical space
+  flex-shrink: 1;
+  flex-basis: 0;
+  overflow-y: auto;   // Wrapper handles scrolling for its content
+  min-height: 50px;   // Prevent it from collapsing completely
+}
 
+// Reset direct styling on ngx-json-viewer if any, let it fill the wrapper
+:host ::ng-deep ngx-json-viewer {
+  display: block; // Or its default display, ensure it can fill height of wrapper
+  // Potentially add height: 100% if its content doesn't naturally fill
+}
+
+.event-details-toggle {
+  display: flex;
+  justify-content: center; // Center the button
+  margin-bottom: 8px; // Space below the button
+
+  button {
+    // Overriding mat-stroked-button styles for a custom look
+    background-color: #333537; // Darker background, same as pellets
+    color: #E8EAED;           // Light text
+    border: 1px solid #5F6368; // Subtle border, same as pellets
+    border-radius: 20px;       // Pill shape
+    padding: 6px 16px;         // Slightly more padding than pellets
+    margin: 0;                 // Keep margin 0 as per existing
+    line-height: 1.5;
+
+    mat-icon {
+      color: #E8EAED; // Ensure icon color matches text
+      margin-left: 8px; // Space between text and icon
+    }
+  }
+}
+
+.event-graph-container ::ng-deep svg {
+  width: 100%;     // SVG should take full width of .event-graph-container
+  height: auto;      // SVG height adjusts to maintain aspect ratio
+  display: block;    // Standard for images/svgs
+  max-height: 100%;  // Ensure SVG does not overflow its container's height
+                     // (which is set by flex-basis on .event-graph-container)
+  // object-fit: contain; // May not be needed if width: 100% and height: auto works,
+                           // but 'contain' is safe if parent has fixed dimensions.
+                           // Let's keep it for now to ensure it fits within the allocated height.
   object-fit: contain;
 }
+
+// Reverted: Removed specific styling for .event-tab-host that caused issues
 
 :host ::ng-deep pre {
   white-space: pre-wrap;
