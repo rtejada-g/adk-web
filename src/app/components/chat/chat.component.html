@@ -14,11 +14,13 @@
  limitations under the License.
 -->
 
-<mat-drawer-container class="drawer-container" autosize>
-  <mat-drawer class="sidenav" #sidenav mode="side" style="color:white;" [opened]="true" [style.width.px]="showSidePanel ? 510 : 56" [disableClose]="true">
-    <div style="margin-top:20px; margin-left:20px; display:flex;">
-      <div style="width: 100%">
-        <div class="drawer-header">
+<mat-drawer-container class="drawer-container" autosize> <!-- Restored autosize -->
+  <mat-drawer class="sidenav" #sidenav mode="side" style="color:white;" [opened]="true" [style.width.px]="drawerWidthPx" [disableClose]="true">
+    <div class="drawer-main-content-area"> <!-- New primary wrapper for all drawer content -->
+      <div class="drawer-resize-handle" (mousedown)="onDrawerResizeStart($event)" *ngIf="showSidePanel"></div> <!-- Hide handle when panel is burger-collapsed -->
+      <div [style.margin-left.px]="showSidePanel ? 20 : 5" style="margin-top:20px; display:flex;"> <!-- Adjust margin when collapsed -->
+        <div style="width: 100%">
+          <div class="drawer-header">
           <mat-icon (click)="toggleSidePanel()">menu</mat-icon>
           @if (showSidePanel) {
             <div class="app-select-container">
@@ -36,9 +38,9 @@
                 }
               </mat-select>
             </div>
-          } @else {
-            <span> No apps Avaiable in current directory</span>
           }
+          <!-- Removed @else block for "No apps Avaiable..." when !showSidePanel -->
+          <!-- Now, only the menu icon is effectively in .drawer-header when !showSidePanel -->
       </div>
       </div>
     </div>
@@ -115,8 +117,9 @@
         </mat-tab-group>
       </div>
     </div>
+  </div> <!-- Close .drawer-main-content-area -->
   </mat-drawer>
-  <div class="chat-container">
+  <div class="chat-container" [ngClass]="chatContainerClasses"> <!-- Removed style binding for margin-left -->
     <div class="chat-toolbar" *ngIf="appName != ''">
       <div style="display: flex;">
         <div class="toolbar-session-text">Session ID</div>

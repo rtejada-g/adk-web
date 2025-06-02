@@ -16,7 +16,7 @@
  */
 
 import {HttpErrorResponse} from '@angular/common/http';
-import {AfterViewChecked, AfterViewInit, Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild, WritableSignal,} from '@angular/core';
+import {AfterViewChecked, AfterViewInit, Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild, WritableSignal, Renderer2, NgZone} from '@angular/core';
 import {FormControl} from '@angular/forms';
 import {MatDialog, MatDialogModule} from '@angular/material/dialog';
 import {MatPaginatorIntl} from '@angular/material/paginator';
@@ -93,6 +93,13 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
   shouldShowEvalTab = signal(true);
   enableSseIndicator = signal(false);
   videoElement!: HTMLVideoElement;
+  drawerWidthPx: number = 510; // Initial width for the drawer
+  isResizingDrawer: boolean = false;
+  private lastResizeX: number = 0;
+  private unlistenMouseMove!: () => void;
+  private unlistenMouseUp!: () => void;
+  private lastOpenDrawerWidthPx: number = 510; // Store last open width
+
   currentMessage = '';
   messages: any[] = [];
   lastTextChunk: string = '';
@@ -110,6 +117,27 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
   showSidePanel = true;
   useSse = false;
   currentSessionState = {};
+
+  // Logo URLs - Bright on Transparent background
+  customLogoUrl: string = 'https://www.easymetrics.com/wp-content/uploads/2022/05/mclane-logo.png'; // Configurable logo URL
+  defaultLogoUrl: string = 'https://google.github.io/adk-docs/assets/agent-development-kit.png';
+
+  get effectiveLogoUrl(): string {
+    return this.customLogoUrl || this.defaultLogoUrl;
+  }
+
+  get truncatedSessionId(): string {
+    if (this.sessionId && this.sessionId.length > 8) {
+      return this.sessionId.substring(0, 8) + '...';
+    }
+    return this.sessionId;
+  }
+
+  get chatContainerClasses() {
+    return {
+      'center-chat': !this.showSidePanel && this.appName // Center only if appName is loaded (i.e. not in empty state)
+    };
+  }
 
   eventData = new Map<string, any>();
   traceData: any[] = [];
@@ -176,7 +204,65 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
       private eventService: EventService,
       private sessionService: SessionService,
       private route: ActivatedRoute,
+      private renderer: Renderer2,
+      private ngZone: NgZone,
   ) {}
+
+  onDrawerResizeStart(event: MouseEvent): void {
+    event.preventDefault(); // Prevent text selection during drag
+    this.isResizingDrawer = true;
+    this.lastResizeX = event.clientX;
+
+    // Listen to mousemove and mouseup on the document to capture drag outside the handle
+    this.ngZone.runOutsideAngular(() => {
+      this.unlistenMouseMove = this.renderer.listen('document', 'mousemove', (e: MouseEvent) => {
+        this.onDrawerResize(e);
+      });
+      this.unlistenMouseUp = this.renderer.listen('document', 'mouseup', (e: MouseEvent) => {
+        this.onDrawerResizeEnd(e);
+      });
+    });
+  }
+
+  onDrawerResize(event: MouseEvent): void {
+    if (!this.isResizingDrawer) {
+      return;
+    }
+    const deltaX = event.clientX - this.lastResizeX;
+    this.lastResizeX = event.clientX;
+
+    this.ngZone.run(() => {
+      const newWidthCandidate = this.drawerWidthPx + deltaX;
+      const minOpenWidth = 510;
+      const trulyCollapsedWidth = 56;
+      const maxWidth = 1000;
+
+      let effectiveMinWidth = minOpenWidth;
+      // If dragging from the fully collapsed state (56px) to expand
+      if (this.drawerWidthPx === trulyCollapsedWidth && deltaX > 0) {
+        effectiveMinWidth = trulyCollapsedWidth;
+      }
+      
+      this.drawerWidthPx = Math.max(effectiveMinWidth, Math.min(newWidthCandidate, maxWidth));
+
+      // If dragging from collapsed makes it wider, ensure side panel is shown
+      if (this.drawerWidthPx > trulyCollapsedWidth && !this.showSidePanel) {
+        this.showSidePanel = true; 
+      }
+    });
+  }
+
+  onDrawerResizeEnd(event: MouseEvent): void {
+    if (this.isResizingDrawer) {
+      this.isResizingDrawer = false;
+      if (this.unlistenMouseMove) {
+        this.unlistenMouseMove();
+      }
+      if (this.unlistenMouseUp) {
+        this.unlistenMouseUp();
+      }
+    }
+  }
 
   ngOnInit(): void {
     this.syncSelectedAppFromUrl();
@@ -209,6 +295,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
   ngAfterViewInit() {
     this.showSidePanel = true;
     this.sidenav.open();
+    // this.chatContainerMarginLeft = this.drawerWidthPx; // Removed
   }
 
   ngAfterViewChecked() {
@@ -746,6 +833,14 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
 
   toggleSidePanel() {
     this.showSidePanel = !this.showSidePanel;
+    if (this.showSidePanel) {
+      // When opening via burger, restore to last open width or default
+      this.drawerWidthPx = Math.max(510, this.lastOpenDrawerWidthPx);
+    } else {
+      // When collapsing via burger, store current open width then collapse
+      this.lastOpenDrawerWidthPx = this.drawerWidthPx > 56 ? this.drawerWidthPx : 510; // Store if not already collapsed
+      this.drawerWidthPx = 56;
+    }
   }
 
   protected handleShouldShowEvalTab(shouldShow: boolean) {

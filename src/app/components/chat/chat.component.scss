@@ -16,6 +16,30 @@
 
 @use '@angular/material' as mat;
 
+.drawer-main-content-area {
+  position: relative; // For positioning the handle
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; // Important: This container should manage its children's overflow
+}
+
+.drawer-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -3px; // Position slightly overlapping the edge for better grab
+  width: 6px;  // Make it a bit wider for easier interaction
+  height: 100%;
+  cursor: col-resize;
+  background-color: rgba(128, 128, 128, 0.2); // Subtle gray handle
+  z-index: 200; // Ensure it's above other content within this wrapper
+  transition: background-color 0.2s ease-in-out;
+}
+
+.drawer-resize-handle:hover {
+  background-color: rgba(128, 128, 128, 0.5); // Darker on hover
+}
+
 .drawer-container {
   height: 100%;
   background-color: #131314;
@@ -27,10 +51,25 @@
 }
 
 .chat-container {
-  width: 100%;
+  display: flex;
+  flex-direction: column;
+  width: 100%; // Default: take full width of its offset parent
   height: 100%;
   max-width: 1200px;
-  margin: auto;
+  margin-top: 0; 
+  margin-bottom: 0;
+  // Default margins for when side panel is open (it's left-aligned in remaining space):
+  margin-left: 0;  // Will be effectively offset by mat-drawer-content's margin
+  margin-right: auto; 
+
+  &.center-chat {
+    // Applied by ngClass when showSidePanel is false (panel collapsed)
+    // margin-left: auto; and margin-right: auto; will center the block
+    // if its width (from base 100% up to max-width) is less than parent.
+    // Reverting width: auto;
+    margin-left: auto;
+    margin-right: auto;
+  }
 }
 
 .event-container {
@@ -57,9 +96,10 @@
 .chat-card {
   display: flex;
   flex-direction: column;
-  height: 500px;
-  overflow: hidden;
-  height: 95%;
+  flex-grow: 1;    /* Allow chat card to take remaining vertical space */
+  min-height: 0;   /* Crucial for nested scrolling content */
+  /* height: 100%; */ /* Not needed if using flex-grow */
+  overflow: hidden; /* Keep to ensure children don't break out */
   box-shadow: none;
   background-color: #131314;
 }
@@ -323,7 +363,37 @@ button {
 }
 
 :host ::ng-deep .mat-drawer-inner-container {
-  width: 500px;
+  // width: 500px; // REMOVE fixed width to allow dynamic sizing by mat-drawer
+  overflow: hidden !important; // Prevent Angular Material's default scrollbar on inner container
+  padding: 0; // Remove any default padding if it interferes with 100% height children
+  height: 100%; // Ensure it fills the drawer
+  display: flex; // Allow .drawer-main-content-area to fill it
+  flex-direction: column;
+}
+
+.drawer-main-content-area {
+  position: relative; // For positioning the handle
+  height: 100%;
+  width: 100%; // Take full width of .mat-drawer-inner-container
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; // This container should manage its children's overflow
+}
+
+.drawer-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -3px; // Position slightly overlapping the edge for better grab
+  width: 6px;  // Make it a bit wider for easier interaction
+  height: 100%;
+  cursor: col-resize;
+  background-color: rgba(128, 128, 128, 0.2); // Subtle gray handle
+  z-index: 200; // Ensure it's above other content within this wrapper
+  transition: background-color 0.2s ease-in-out;
+}
+
+.drawer-resize-handle:hover {
+  background-color: rgba(128, 128, 128, 0.5); // Darker on hover
 }
 
 .mat-mdc-select-placeholder {
@@ -416,7 +486,7 @@ button {
   position: sticky;
   top: 0;
   height: 48px;
-  background: #1b1b1b;
+  background: #141414; // Match darker sidenav
   display: flex;
   justify-content: space-between;
   align-items: center;
