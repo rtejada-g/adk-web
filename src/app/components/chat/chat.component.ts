@@ -119,7 +119,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
   currentSessionState = {};
 
   // Logo URLs - Bright on Transparent background
-  customLogoUrl: string = 'https://www.easymetrics.com/wp-content/uploads/2022/05/mclane-logo.png'; // Configurable logo URL
+  customLogoUrl: string = ''; // Configurable logo URL
   defaultLogoUrl: string = 'https://google.github.io/adk-docs/assets/agent-development-kit.png';
 
   get effectiveLogoUrl(): string {
@@ -1069,6 +1069,21 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
 
   renderGooglerSearch(content: string) {
     return this.sanitizer.bypassSecurityTrustHtml(content);
+  }
+
+  toggleEventDetailsJson() {
+    this.showEventDetailsJson = !this.showEventDetailsJson;
+  }
+
+  copySessionId() {
+    if (this.sessionId) {
+      navigator.clipboard.writeText(this.sessionId).then(() => {
+        this._snackBar.open('Session ID copied to clipboard', 'OK', { duration: 2000 });
+      }).catch(err => {
+        console.error('Failed to copy session ID: ', err);
+        this._snackBar.open('Failed to copy Session ID', 'OK', { duration: 3000 });
+      });
+    }
   }
 
   openViewImageDialog() {

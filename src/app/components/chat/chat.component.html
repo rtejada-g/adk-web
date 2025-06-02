@@ -121,9 +121,14 @@
   </mat-drawer>
   <div class="chat-container" [ngClass]="chatContainerClasses"> <!-- Removed style binding for margin-left -->
     <div class="chat-toolbar" *ngIf="appName != ''">
-      <div style="display: flex;">
+      <div style="display: flex; align-items: center;"> <!-- Added align-items: center -->
+        <img [src]="effectiveLogoUrl" alt="Logo" class="toolbar-logo" *ngIf="effectiveLogoUrl">
+        <span class="toolbar-adk-title">Agent Development Kit</span>
         <div class="toolbar-session-text">Session ID</div>
-        <div class="toolbar-session-id">{{sessionId}}</div>
+        <div class="toolbar-session-id">{{truncatedSessionId}}</div>
+        <button mat-icon-button (click)="copySessionId()" matTooltip="Copy full Session ID" class="copy-session-id-button">
+          <mat-icon>content_copy</mat-icon>
+        </button>
       </div>
       <div class="toolbar-actions">
         <div class="toolbar-sse-toggle">
