@@ -29,8 +29,12 @@
                 [placeholder]="isLoadingApps() ? 'Loading...' : 'Select an agent'"
                 [formControl]="selectedAppControl">
                 @if ((apps$ | async); as availableApps) {
-                  @for (appName of availableApps; track appName) {
-                    <mat-option [value]="appName">{{ appName }}</mat-option>
+                  @if (availableApps && availableApps.length > 0) {
+                    @for (appName of availableApps; track appName) {
+                      <mat-option [value]="appName">{{ appName }}</mat-option>
+                    }
+                  } @else {
+                    <span> No apps available</span> <!-- Show this if apps array is empty -->
                   }
                 }
                 @if (selectedAppControl.value && isLoadingApps()) {

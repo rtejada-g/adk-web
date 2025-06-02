@@ -42,7 +42,7 @@
 
 .drawer-container {
   height: 100%;
-  background-color: #131314;
+  background-color: #0F0F0F; // Match new global dark background
 }
 
 .generated-image {
@@ -101,7 +101,7 @@
   /* height: 100%; */ /* Not needed if using flex-grow */
   overflow: hidden; /* Keep to ensure children don't break out */
   box-shadow: none;
-  background-color: #131314;
+  background-color: #1A1A1A; // Slightly lighter card on darker background
 }
 
 .chat-messages {
@@ -241,10 +241,13 @@
 }
 
 .sidenav {
-  background-color: #1b1b1b;
+  background-color: #141414; // Darker sidenav
   color: white;
   border-radius: 0;
+  // position: relative; // Reverted
 }
+
+// Removed .drawer-resize-handle styles
 
 .tabs-container {
   margin-top: 20px;
@@ -374,8 +377,8 @@ button {
 }
 
 :host ::ng-deep .input-field .mat-mdc-text-field-wrapper {
-  border: 1px solid #8e918f;
-  border-radius: 16px;
+  border: 1px solid #5F6368; // More subtle border, matches pellet border
+  border-radius: 24px;       // More rounded
 }
 
 :host ::ng-deep .mdc-notched-outline__leading,

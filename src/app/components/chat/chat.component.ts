@@ -195,7 +195,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy,
   );
 
   constructor(
-      private sanitizer: DomSanitizer,
+      public sanitizer: DomSanitizer, // Changed from private to public
       private sesisonService: SessionService,
       private artifactService: ArtifactService,
       private audioService: AudioService,
